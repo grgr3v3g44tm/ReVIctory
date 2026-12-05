@@ -336,7 +336,7 @@ const WIDGETS: [Widget; 57] = [
     eng_left(What::GpuOpt, Kind::Switch, "Extra GPU optimizations", 444, 42, "Enables full GPU optimizations: port 5 CBVs, ReBAR mapped windows, safe fast-math + native FP16, surgical recomp, no-RT GI preset when RT is off, and barrier joining."),
     // --- Settings -> Engine & Memory (Right column: Diagnostics & Overrides) ---
     Widget { what: What::Log, scope: Scope::Settings(SettingsSub::Engine), kind: Kind::Switch, label: "Write run logs", help: "Saves a log of each run in %LOCALAPPDATA%\\revictory\\logs.", at: [700, 112, 416, 48] },
-    Widget { what: What::AntiLag2, scope: Scope::Settings(SettingsSub::Engine), kind: Kind::Switch, label: "AMD Anti-Lag 2.0", help: "Uses AMD's Anti-Lag 2 SDK to reduce input latency. Requires a supported AMD GPU and driver.", at: [700, 230, 416, 48] },
+    Widget { what: What::AntiLag2, scope: Scope::Settings(SettingsSub::Engine), kind: Kind::Switch, label: "AMD Anti-Lag 2.0", help: "Uses AMD's Anti-Lag 2 SDK to reduce input latency. Requires a supported AMD GPU and driver.", at: [700, 292, 416, 44] },
     button(What::ToolsLogs, Scope::Settings(SettingsSub::Engine), "OPEN LOGS FOLDER", [700, 172, 202, 34], "Opens the folder where run logs and launcher output are kept."),
     button(What::ToolsPagefile, Scope::Settings(SettingsSub::Engine), "PAGEFILE SETUP", [914, 172, 202, 34], "Checks your Windows pagefile (32 GB+ recommended to prevent streaming stutter and OOM crashes) and helps configure it automatically or manually."),
     // --- Settings -> Game & Cache ---
@@ -1815,12 +1815,12 @@ fn draw_settings(c: &Canvas, s: &State) {
             c.text(&pf_detail, [pf_box[0] + 14, pf_box[1] + 33, pf_box[2] - 28, 18], 11, 400, SUBTEXT, LINE);
 
             // Launch overrides EDIT frame (right column).
-            c.text("LAUNCH OVERRIDES", [700, 296, 416, 18], 10, 700, DIM, LINE);
-            c.slate_panel([700, 318, 416, 36], INPUT_BG_ARGB, BORDER_CRISP_ARGB);
-            c.text("Semicolon-separated VICTORY_* variables applied over all other settings.", [700, 360, 416, 32], 11, 400, DIM, DT_WORDBREAK);
+            c.text("LAUNCH OVERRIDES", [700, 348, 416, 18], 10, 700, DIM, LINE);
+            c.slate_panel([700, 370, 416, 36], INPUT_BG_ARGB, BORDER_CRISP_ARGB);
+            c.text("Semicolon-separated VICTORY_* variables applied over all other settings.", [700, 412, 416, 32], 11, 400, DIM, DT_WORDBREAK);
 
             if s.choices.nvidia || s.gpu.as_ref().is_some_and(|g| g.vendor.is_nvidia()) {
-                let nv_box = [700, 406, 416, 68];
+                let nv_box = [700, 452, 416, 68];
                 c.slate_panel(nv_box, PANEL_BG_ARGB, 0xff00_0000 | AMBER);
                 c.fill_rect_argb([nv_box[0], nv_box[1], 2, nv_box[3]], 0xff00_0000 | AMBER);
                 c.text("NVIDIA COMPATIBILITY MODE", [nv_box[0] + 14, nv_box[1] + 10, nv_box[2] - 28, 16], 10, 700, AMBER, LINE);
@@ -3617,7 +3617,7 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
 fn edits(window: HWND) {
     for (id, [x, y, w, h], size, hint) in [
         (EXE, [272, 126, 708, 18], 13, "game_scarlett_master.exe"),
-        (EXTRA, [710, 327, 396, 18], 13, "VICTORY_NAME=value; VICTORY_OTHER=value"),
+        (EXTRA, [710, 379, 396, 18], 13, "VICTORY_NAME=value; VICTORY_OTHER=value"),
     ] {
         // SAFETY: a control in our window, with a font for the process's life.
         unsafe {

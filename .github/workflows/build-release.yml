@@ -1,0 +1,38 @@
+name: Build Custom Release
+
+on:
+  push:
+    branches: [custom-latest]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build victory.exe (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        run: cargo build --release --locked -p victory
+      - name: Upload victory.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: victory-custom-win64
+          path: target/release/victory.exe
+          if-no-files-found: error
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.6.8
+          name: "ReVIctory v0.6.8"
+          body: "Custom build synced with ReTerryDavis/ReVIctory main (8bff52b) + PR #76 (AMD Anti-Lag 2.0 + UI fix), #109, #110, #113, #117, #118, #121, #126, #134, #139, #142, #143, #150, #153, #155, #156, #157."
+          files: target/release/victory.exe
+          prerelease: true
