@@ -1,4 +1,4 @@
-﻿//! Swap-chain presentation, frame pacing meter, and display status.
+//! Swap-chain presentation, frame pacing meter, and display status.
 
 use super::*;
 
@@ -1184,7 +1184,10 @@ impl Host {
                     )
                     .is_ok()
                         && supported.as_bool()
-                });
+                })
+                // Tearing is a windowed present: an exclusive full-screen
+                // swap chain is made and presented without it.
+                && crate::window_mode::window_mode() != crate::WindowMode::Fullscreen;
             let desc = DXGI_SWAP_CHAIN_DESC1 {
                 Width: width,
                 Height: height,
@@ -1226,6 +1229,10 @@ impl Host {
             });
             let (framegen, dlss_fg, swap_chain) = made?;
             let _ = factory.MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER);
+            // `VICTORY_WINDOW_MODE=fullscreen`: the window already covers the
+            // primary screen without a frame; the swap chain takes it
+            // exclusively, at `VICTORY_REFRESH` when given.
+            apply_window_mode(&swap_chain, width, height, format);
             let copy = self.new_list()?;
             copy.close();
             tracing::info!(width, height, format = format.0, buffers = BUFFERS, allow_tearing, "presenting to a window");
@@ -1246,6 +1253,50 @@ impl Host {
                 framegen,
                 dlss_fg,
             })
+        }
+    }
+}
+
+/// Applies `VICTORY_WINDOW_MODE=fullscreen` to a freshly made swap chain:
+/// the title's own buffer size as the display mode, `VICTORY_REFRESH` Hz when
+/// given, then exclusive full screen. A refusal is said in the log and the
+/// window stays borderless over the primary screen (the mode `borderless`
+/// already made), so the run still shows its picture. `windowed` and
+/// `borderless` do nothing here; `VICTORY_REFRESH` is only full screen's.
+fn apply_window_mode(swap_chain: &IDXGISwapChain3, width: u32, height: u32, format: DXGI_FORMAT) {
+    use crate::WindowMode;
+    let mode = crate::window_mode::window_mode();
+    let refresh = crate::window_mode::refresh_hz();
+    if mode != WindowMode::Fullscreen {
+        if refresh.is_some() {
+            tracing::warn!("VICTORY_REFRESH: only used with VICTORY_WINDOW_MODE=fullscreen; the display's own rate is kept");
+        }
+        return;
+    }
+    // SAFETY: our swap chain, made a moment ago, whose buffers are `width` x
+    // `height`; `target` is a plain description of them.
+    unsafe {
+        if let Some(hz) = refresh {
+            let target = DXGI_MODE_DESC {
+                Width: width,
+                Height: height,
+                RefreshRate: DXGI_RATIONAL {
+                    Numerator: hz,
+                    Denominator: 1,
+                },
+                Format: format,
+                ..Default::default()
+            };
+            if let Err(e) = swap_chain.ResizeTarget(&target) {
+                tracing::warn!(error = %e, hz, "display mode: the refresh rate was not taken; full screen at the display's own");
+            }
+        }
+        match swap_chain.SetFullscreenState(true, None) {
+            Ok(()) => tracing::info!(width, height, refresh, "display mode: exclusive full screen"),
+            Err(e) => tracing::warn!(
+                error = %e,
+                "display mode: exclusive full screen refused; the window stays borderless over the primary screen"
+            ),
         }
     }
 }

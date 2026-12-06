@@ -127,6 +127,7 @@ pub mod signature;
 mod switch;
 #[cfg(windows)]
 mod tablewrite;
+mod window_mode;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod ab;
 #[cfg(windows)]
@@ -155,6 +156,7 @@ mod texback;
 pub use cores::{title_named_processors, title_names_processors};
 #[cfg(windows)]
 pub use host::on_failure;
+pub use window_mode::{WindowMode, refresh_hz, window_mode};
 
 /// Whether `switch` is on now, if it is one of those `VICTORY_AB` turns on and
 /// off while the title runs (`ab`).
@@ -169,14 +171,17 @@ pub fn frame_phase() -> u32 {
     copystat::phase()
 }
 
-/// `VICTORY_BORDERLESS=1`: the title's window covers the primary screen
-/// without a frame (`victory_hle::modules::lifecycle`), and the picture is
-/// shown at its own size in the middle of it, black around it, where it fits
-/// (3840x2160 on a 5120x2160 screen: 640 black columns each side); where it
-/// does not, it is scaled to the window as without the switch.
+/// `VICTORY_BORDERLESS=1` or `VICTORY_WINDOW_MODE=borderless|fullscreen`:
+/// the title's window covers the primary screen without a frame
+/// (`victory_hle::modules::lifecycle`), and the picture is shown at its own
+/// size in the middle of it, black around it, where it fits (3840x2160 on a
+/// 5120x2160 screen: 640 black columns each side); where it does not, it is
+/// scaled to the window as without the switch. [`window_mode`] is the switch
+/// itself; exclusive full screen ([`WindowMode::Fullscreen`], the swap
+/// chain's `SetFullscreenState` in the host) is made from the same frame-less
+/// window.
 pub fn borderless() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| switch::on("VICTORY_BORDERLESS"))
+    window_mode() != WindowMode::Windowed
 }
 
 /// Frames the title has begun (its frame waits that ended), for logs.

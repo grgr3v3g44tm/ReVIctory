@@ -139,6 +139,7 @@ pub extern "system" fn CreateWindowExW(
     hook(hwnd, picture);
     if picture {
         remember_start(windowed);
+        super::theme::apply(hwnd);
     }
     if parent.is_null() {
         apply_app_icon(hwnd);
@@ -186,6 +187,7 @@ pub extern "system" fn CreateWindowExA(
     hook(hwnd, picture);
     if picture {
         remember_start(windowed);
+        super::theme::apply(hwnd);
     }
     if parent.is_null() {
         apply_app_icon(hwnd);
@@ -245,7 +247,13 @@ fn fit(parent: HWND, x: i32, y: i32, width: i32, height: i32) -> (i32, i32, i32,
             (wm::GetSystemMetrics(wm::SM_CXSCREEN), wm::GetSystemMetrics(wm::SM_CYSCREEN))
         };
         if screen.0 > 0 && screen.1 > 0 {
-            tracing::info!(width, height, screen = ?screen, "title window borderless over the primary screen (VICTORY_BORDERLESS)");
+            tracing::info!(
+                width,
+                height,
+                screen = ?screen,
+                mode = ?victory_gpu::window_mode(),
+                "title window covers the primary screen without a frame (VICTORY_WINDOW_MODE / VICTORY_BORDERLESS)"
+            );
             return (0, 0, screen.0, screen.1);
         }
     }
@@ -612,6 +620,11 @@ extern "system" fn window_proc(
     // detach it again (a no-op unless `VICTORY_IME_DETACH=0`).
     if message == wm::WM_SETFOCUS {
         detach_ime(hwnd);
+    }
+    // Windows changed to another theme: the game window's title bar follows
+    // it (`VICTORY_DARK_TITLE`, auto by default).
+    if message == wm::WM_SETTINGCHANGE {
+        super::theme::apply_for_setting(hwnd, lparam);
     }
     // A user close (close button, Alt+F4, window or taskbar menu); a
     // console title never sees one, nor a WM_CLOSE from it.
