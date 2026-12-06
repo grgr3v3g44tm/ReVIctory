@@ -195,6 +195,20 @@ pub(crate) fn available_physical_ram() -> Option<u64> {
     ok.then_some(m.ullAvailPhys)
 }
 
+/// Total physical RAM on the host in bytes, from `GlobalMemoryStatusEx`.
+///
+/// (LARP `crates/larp-gpu/src/host.rs`: for their RAM cap on pipeline workers,
+/// PR #528; the cap here is [`crate::pipeline::make`]'s.)
+pub(crate) fn total_physical_ram() -> Option<u64> {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    // SAFETY: plain data the call fills in.
+    let mut m: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+    m.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+    // SAFETY: a sized structure.
+    let ok = unsafe { GlobalMemoryStatusEx(&mut m) } != 0;
+    ok.then_some(m.ullTotalPhys)
+}
+
 /// What the PC can still give us, in bytes: the smaller of its free physical
 /// memory and the commit it has left (`GlobalMemoryStatusEx`'s
 /// `ullAvailPageFile`), for the caches of our own that hold committed memory

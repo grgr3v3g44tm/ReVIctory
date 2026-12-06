@@ -1156,8 +1156,9 @@ fn next(screens_only: bool) -> Arc<Pending> {
 }
 
 /// How many workers make pipelines: `asked` (`VICTORY_PIPELINE_WORKERS`, 1 to
-/// 64), else two thirds of the logical processors, 2 to 16. They run below the
-/// title's own threads, and a cold cache queues hundreds at once.
+/// 64), else two thirds of the logical processors, 2 to 16 (the default capped
+/// further by RAM in [`worker_count_for`]). They run below the title's own
+/// threads, and a cold cache queues hundreds at once.
 fn worker_count(asked: Option<usize>, processors: usize) -> usize {
     match asked {
         Some(n) => n.clamp(1, 64),
@@ -1165,16 +1166,46 @@ fn worker_count(asked: Option<usize>, processors: usize) -> usize {
     }
 }
 
-/// Starts the workers ([`worker_count`]) on first use.
+/// Caps the automatically chosen worker count on small-RAM PCs: each worker
+/// runs a host compile in-process, and a dozen in flight can take many GiB
+/// between them, which on a 16 GiB machine ended the first-run pipeline
+/// preload with the whole machine out of memory (LARP issue #520; their fix
+/// is LARP PR #528, `workers_for_ram`). An explicit
+/// `VICTORY_PIPELINE_WORKERS` still wins; only the default is capped here.
+fn workers_for_ram(workers: usize, total_ram: Option<u64>) -> usize {
+    const GIB: u64 = 1 << 30;
+    let cap = match total_ram {
+        Some(ram) if ram <= 8 * GIB => 2,
+        Some(ram) if ram <= 16 * GIB => 4,
+        Some(ram) if ram <= 32 * GIB => 8,
+        _ => usize::MAX,
+    };
+    workers.min(cap)
+}
+
+/// [`worker_count`] with [`workers_for_ram`]'s cap on the default: an asked
+/// count is never capped.
+fn worker_count_for(asked: Option<usize>, processors: usize, total_ram: Option<u64>) -> usize {
+    let workers = worker_count(asked, processors);
+    if asked.is_some() {
+        workers
+    } else {
+        workers_for_ram(workers, total_ram)
+    }
+}
+
+/// Starts the workers ([`worker_count_for`]) on first use.
 fn workers() -> bool {
     static RUNNING: OnceLock<bool> = OnceLock::new();
     *RUNNING.get_or_init(|| {
         let mut running = false;
-        let workers = worker_count(
-            std::env::var("VICTORY_PIPELINE_WORKERS")
-                .ok()
-                .and_then(|v| v.trim().parse().ok()),
+        let asked = std::env::var("VICTORY_PIPELINE_WORKERS")
+            .ok()
+            .and_then(|v| v.trim().parse().ok());
+        let workers = worker_count_for(
+            asked,
             std::thread::available_parallelism().map_or(2, |n| n.get()),
+            crate::host::total_physical_ram(),
         );
         tracing::info!(workers, "pipeline workers");
         let screens = if screens_first() { SCREEN_WORKERS } else { 0 };
@@ -1271,6 +1302,27 @@ mod tests {
         assert_eq!(worker_count(None, 64), 16);
         assert_eq!(worker_count(Some(0), 24), 1);
         assert_eq!(worker_count(Some(20), 24), 20);
+    }
+
+    /// LARP PR #528: the default worker count is capped by total RAM; an
+    /// asked count and an unreadable RAM query are left alone.
+    #[test]
+    fn workers_for_ram_caps_small_memory_pcs() {
+        const GIB: u64 = 1 << 30;
+        assert_eq!(workers_for_ram(12, Some(8 * GIB)), 2);
+        assert_eq!(workers_for_ram(12, Some(16 * GIB)), 4);
+        assert_eq!(workers_for_ram(12, Some(32 * GIB)), 8);
+        assert_eq!(workers_for_ram(12, Some(64 * GIB)), 12);
+        assert_eq!(workers_for_ram(12, None), 12);
+        assert_eq!(workers_for_ram(2, Some(8 * GIB)), 2);
+    }
+
+    #[test]
+    fn worker_count_for_caps_only_the_default() {
+        const GIB: u64 = 1 << 30;
+        assert_eq!(worker_count_for(None, 24, Some(16 * GIB)), 4);
+        assert_eq!(worker_count_for(Some(20), 24, Some(16 * GIB)), 20);
+        assert_eq!(worker_count_for(None, 24, Some(64 * GIB)), 16);
     }
 
     /// A first use queues the pipeline and, within the budget, gets the
