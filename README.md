@@ -232,7 +232,6 @@ Useful `-More` overrides:
 | `VICTORY_TINT_LOOP_FIX = '0'` | Disable the tint-lookup fix for the house-repairs freeze (on by default for the retail title build) |
 | `VICTORY_AIM_VIGNETTE = '0'` / `VICTORY_DARK_EDGES = '0'` | Leave out the title's darker vignette when aiming or moving fast, and the dark screen-edge gradient (restart the game after changing either) |
 | `VICTORY_HEAP_FIRST_LANE = '0'` | Turn off the AMD workaround that reads a heap index as one value for the wave (on by default on AMD; RDNA 2 loses the device without it) |
-| `VICTORY_KEEP_GAME_TAA = '1'` | Keep the title's own TAA when DLSS/FSR is active. Off by default: while an upscaler answers, the title's TAA is forced to 0 (no TAA, no jitter; the upscaler filters temporally), unless a `taa` level is set in the Graphics tab or by `VICTORY_TITLE_QUALITY` |
 | `VICTORY_KBM_GTA = '1'` | PC keyboard + mouse controls on the stand-in pad (`F2`/`` ` `` toggles mouse look; `VICTORY_MOUSE_SENS`, `VICTORY_MOUSE_INVERT_Y`) |
 | `VICTORY_IME_DETACH = '0'` | Keep the Windows IME attached to the game window; unset, the IME is detached so CJK input methods cannot steal input from the title |
 | `VICTORY_D3D12_ADAPTER = 'NVIDIA'` | Select a GPU by index or name substring on multi-GPU systems |
