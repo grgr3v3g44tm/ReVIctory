@@ -14,6 +14,7 @@
 - [Quick start](#quick-start)
 - [The launcher](#the-launcher)
 - [Script options](#script-options)
+- [Native `mods\` loader](#native-mods-loader)
 - [PlayStation controllers](#playstation-controllers)
 - [The in-game overlay](#the-in-game-overlay)
 - [Upscaling and frame generation (AMD FSR & NVIDIA DLSS)](#upscaling-and-frame-generation-amd-fsr--nvidia-dlss)
@@ -245,6 +246,36 @@ sees the key. `F11` is the diagnostics build's single-frame recorder, so it is n
 default. `VICTORY_BORDERLESS_KEY` rebinds the toggle (`f11`, `alt+enter`, `ctrl+f9`,
 `space`, ...; `off` disables it); `-Borderless` still sets the window borderless from the
 start.
+
+---
+
+## Native `mods\` loader
+
+ReVIctory loads `.dll` and `.asi` mods at start from `mods\` beside the title's
+executable, then from `%LOCALAPPDATA%\revictory\mods`; a file of the same name in both
+is loaded once, from the game folder. The loader is **on by default**, and those files
+are arbitrary code: whatever is in them runs in the game's process, with the game's
+privileges. Switch it off with `VICTORY_NO_MODS=1`:
+
+```powershell
+$env:VICTORY_NO_MODS = '1'
+```
+
+The launcher's **Launch Overrides** field (`VICTORY_NO_MODS=1`) and `play.ps1`'s
+`-More @{ VICTORY_NO_MODS = '1' }` pass it through too. Each loaded mod is named in the
+log and on the console; a mod that fails to load is named with its Windows error, and
+the game starts without it.
+
+Once the title is mapped and before its code runs, every loaded mod - and every DLL
+named in `VICTORY_LOAD_DLLS` (`;`-separated full paths) - that exports
+`victory_on_title_mapped` is told where the title was mapped (image base, image size
+and the title executable's path: the VIctory host ABI, version 1). That is how
+[ScriptHook VI](https://github.com/modpapi/scripthook-vi)'s `shvi_core.dll` finds the
+game; a mod that does not export it is simply left alone.
+
+```powershell
+$env:VICTORY_LOAD_DLLS = 'C:\mods\shvi_core.dll'
+```
 
 ---
 
