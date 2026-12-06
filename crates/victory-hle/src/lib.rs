@@ -12,6 +12,8 @@
 //! then the host if [`HostPolicy`] allows that DLL, then `Missing`.
 
 mod audio_class;
+#[cfg(windows)]
+mod exit_game;
 mod host;
 mod image_watch;
 #[cfg(windows)]
@@ -47,6 +49,20 @@ pub unsafe fn install_postfx(base: usize, size: usize) {
     });
     // SAFETY: forwarded from caller.
     unsafe { victory_loader::postfx::apply_asked(base, size, vignette, dof) };
+}
+
+/// Makes the pause menu's **Exit Game** item end the title as its window's
+/// close button does, rather than the scripts loading the last save
+/// (`victory_loader::graphics_menu` shows the item; build 1.0.2.1;
+/// `VICTORY_EXIT_GAME=0` leaves it to the title). Ported from
+/// gamingwithhomie/larp #613 (GPL-3.0-or-later).
+///
+/// # Safety
+/// The image stays mapped and no thread runs its code yet.
+#[cfg(windows)]
+pub unsafe fn install_exit_game(base: usize, size: usize) {
+    // SAFETY: forwarded from caller.
+    unsafe { exit_game::install(base, size) };
 }
 
 /// What the title's task-queue function calls first
