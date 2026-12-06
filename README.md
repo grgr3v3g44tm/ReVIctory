@@ -234,6 +234,8 @@ Useful `-More` overrides:
 | `VICTORY_IME_DETACH = '0'` | Keep the Windows IME attached to the game window; unset, the IME is detached so CJK input methods cannot steal input from the title |
 | `VICTORY_D3D12_ADAPTER = 'NVIDIA'` | Select a GPU by index or name substring on multi-GPU systems |
 | `VICTORY_EXIT_GAME = '0'` | Leave the pause menu's **Exit** item to the title (a console reloads the last save); unset, **Exit Game** quits to the desktop instead |
+| `VICTORY_HDR10 = '1'` | Opt-in **HDR10 output** on a Windows HDR display: a 10-bit `R10G10B10A2` swap chain with the PQ / BT.2020 color space, and the title told the display's HDR luminance so it renders HDR. Only when Windows HDR is on; on an SDR display (or with it unset, the default) presentation is SDR and unchanged. `'auto'` is accepted and means the same display check. `VICTORY_HDR_PAPER_WHITE` (80–500 nits, default 150) is where the SDR interface's white sits on the HDR output; `VICTORY_HDR_MAX_NITS` overrides the display's peak |
+| `VICTORY_EXPOSURE = '0.5'` | Live brightness offset of the finished picture in EV (-2.0 to +2.0; `'0'`/`'off'` = no change). Also the Post-Processing **Exposure (EV)** slider in the F1 menu, remembered across runs. Works on SDR and HDR10 output |
 
 **Borderless at runtime:** `F12` switches the game's window to borderless fullscreen over
 the monitor it is on, and back to the style and position it had before; the title never
